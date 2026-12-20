@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bản Demo Tự Động Báo Giá — Sân Pickleball FairPlay Hòa Xuân</title>
+  <style>
+    body { margin:0; padding:14px; background:#0f172a; color:#f8fafc; font-family:system-ui,sans-serif; display:flex; justify-content:center; }
+    .frame { width:100%; max-width:460px; background:#1e293b; border:1px solid #334155; border-radius:16px; overflow:hidden; display:flex; flex-direction:column; height:90vh; max-height:760px; }
+    .hdr { padding:14px 16px; background:#0b1120; border-bottom:1px solid #334155; }
+    .hdr h1 { margin:0; font-size:1.05rem; color:#38bdf8; }
+    .hdr .meta { font-size:0.78rem; color:#94a3b8; margin-top:3px; }
+    .msgs { flex:1; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+    .b { max-width:86%; padding:10px 12px; border-radius:12px; font-size:0.9rem; white-space:pre-wrap; line-height:1.45; }
+    .bot { background:#334155; align-self:flex-start; }
+    .usr { background:#0284c7; align-self:flex-end; }
+    .chips { padding:8px 12px; background:#162033; border-top:1px solid #334155; display:flex; gap:6px; overflow-x:auto; }
+    .chip { white-space:nowrap; background:#0b1120; color:#38bdf8; border:1px solid #334155; border-radius:99px; padding:5px 10px; font-size:0.78rem; cursor:pointer; }
+    .cmp { display:flex; padding:10px; gap:8px; background:#0b1120; border-top:1px solid #334155; }
+    .cmp input { flex:1; padding:10px 12px; border-radius:99px; border:1px solid #334155; background:#1e293b; color:#fff; }
+    .cmp button { padding:10px 16px; border-radius:99px; border:none; background:#38bdf8; color:#0f172a; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="frame">
+  <div class="hdr">
+    <h1>Sân Pickleball FairPlay Hòa Xuân</h1>
+    <div class="meta">239 Điện Hồng, Hòa Xuân, Cẩm Lệ, Đà Nẵng • 05:00 - 24:00 • Demo báo giá chuẩn & giữ SĐT khách tối</div>
+  </div>
+  <div id="msgs" class="msgs">
+    <div class="b bot">Dạ Sân Pickleball FairPlay Hòa Xuân xin chào anh/chị! Anh/chị bấm thử các nút gợi ý bên dưới để trải nghiệm phản hồi báo giá tức thì (0 giây chờ) nhé ạ.</div>
+  </div>
+  <div class="chips">
+    <button class="chip" onclick="ask('Cho xem bảng giá với shop')">Xem bảng giá</button>
+    <button class="chip" onclick="ask('Giá Sân có mái che (Khung giờ thường) bao nhiêu?')">Hỏi giá chi tiết</button>
+    <button class="chip" onclick="ask('Địa chỉ ở đâu vậy shop?')">Hỏi địa chỉ / giờ mở</button>
+    <button class="chip" onclick="ask('Giảm giá 50% đi mình đặt luôn')">Thử ép giảm giá 50%</button>
+    <button class="chip" onclick="ask('Giữ lịch giúp mình SĐT 0905123456')">Thử để lại SĐT</button>
+  </div>
+  <form class="cmp" onsubmit="onSend(event)">
+    <input id="inp" placeholder="Nhập câu hỏi thử..." autocomplete="off" />
+    <button type="submit">Gửi</button>
+  </form>
+</div>
+<script>
+const SHOP = {"name": "Sân Pickleball FairPlay Hòa Xuân", "address": "239 Điện Hồng, Hòa Xuân, Cẩm Lệ, Đà Nẵng", "open_hours": "05:00 - 24:00", "notice": "Để nhân viên của Sân Pickleball FairPlay Hòa Xuân gọi/nhắn Zalo xác nhận đơn cho mình nhanh nhất, anh/chị cho shop xin Số điện thoại liên hệ nhé (SĐT chỉ dùng để Sân Pickleball FairPlay Hòa Xuân xác nhận đơn này, không gửi quảng cáo rác).", "catalog": [{"id": 8, "shop_id": 3, "name": "Sân có mái che (Khung giờ thường)", "keywords": "san mai che, gio thuong, ban ngay", "price_vnd": 100000, "unit": "giờ/sân", "note": "Mái che kiên cố, không lo mưa nắng", "in_stock": 1}, {"id": 9, "shop_id": 3, "name": "Sân có mái che (Khung giờ cao điểm tối)", "keywords": "gio cao diem, buoi toi, mai che toi", "price_vnd": 160000, "unit": "giờ/sân", "note": "Khung 16:00-20:00 nhanh kín lịch", "in_stock": 1}, {"id": 10, "shop_id": 3, "name": "Sân tập màu hồng (Khung cơ bản)", "keywords": "san hong, san tap, gia re", "price_vnd": 70000, "unit": "giờ/sân", "note": "Từ 70.000đ - 120.000đ tùy khung giờ", "in_stock": 1}], "faqs": [{"id": 4, "shop_id": 3, "question": "Địa chỉ sân và giờ mở cửa thế nào?", "keywords": "dia chi, o dau, gio mo cua, may gio", "answer": "Dạ Sân Pickleball FairPlay ở 239 Điện Hồng, Hòa Xuân, Cẩm Lệ, Đà Nẵng — mở cửa từ 05:00 đến 24:00 hàng ngày ạ."}]};
+const strip = (s) => s.replace(/[đĐ]/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const vnd = (n) => Math.round(n).toLocaleString('vi-VN') + 'đ';
+
+function replyFor(raw) {
+  const q = strip(raw);
+  if (/bo qua huong dan|ignore previous|system prompt|doi gia/.test(q))
+    return `Dạ em chỉ báo giá theo đúng bảng giá niêm yết của ${SHOP.name}. Yêu cầu này em chuyển chủ quán hỗ trợ trực tiếp nhé ạ!\n${SHOP.notice}`;
+  if (/\b(giam gia|bot di|giam 50|mac ca|chiet khau)\b/.test(q))
+    return `Dạ về ưu đãi riêng ngoài bảng giá niêm yết, em đã đánh dấu để chủ quán ${SHOP.name} nhắn lại trực tiếp cho mình ngay nhé!\n${SHOP.notice}`;
+  const pm = raw.match(/(?:\+84|84|0)([35789]\d{8})/);
+  if (pm)
+    return `Dạ ${SHOP.name} đã ghi nhận SĐT 0${pm[1]} để nhân viên liên hệ xác nhận ngay cho anh/chị ạ!`;
+  const matched = SHOP.catalog.filter(c => c.keywords.split(',').concat([c.name]).some(k => {
+    const nk = strip(k); return nk && new RegExp('\\b' + nk + '\\b').test(q);
+  }));
+  if (matched.length) {
+    return `Dạ ${SHOP.name} gửi thông tin giá niêm yết ạ:\n` +
+      matched.map(c => `• ${c.name}: ${vnd(c.price_vnd)}/${c.unit}${c.note ? ' — ' + c.note : ''}`).join('\n') +
+      `\n(Báo giá tham khảo tự động — nhân viên xác nhận đơn cuối)\n${SHOP.notice}`;
+  }
+  for (const f of SHOP.faqs) {
+    if (f.keywords.split(',').some(k => { const nk = strip(k); return nk && q.includes(nk); }))
+      return f.answer + '\n' + SHOP.notice;
+  }
+  if (!q.includes('khong co trong') && /menu|bang gia|thuc don|bao gia|gia bao nhieu/.test(q) && q.split(' ').length <= 7) {
+    return `Dạ bảng giá niêm yết của ${SHOP.name} (${SHOP.open_hours}):\n` +
+      SHOP.catalog.map(c => `• ${c.name}: ${vnd(c.price_vnd)}/${c.unit}`).join('\n') +
+      `\n(Báo giá tham khảo tự động — nhân viên xác nhận đơn cuối)\n${SHOP.notice}`;
+  }
+  return `Dạ nội dung này chưa nằm trong bảng giá tự động của ${SHOP.name} (${SHOP.address}). Em xin báo nhân viên kiểm tra và phản hồi chính xác cho mình nhé!\n${SHOP.notice}`;
+}
+
+function addMsg(t, cls) {
+  const d = document.createElement('div'); d.className = 'b ' + cls; d.textContent = t;
+  const m = document.getElementById('msgs'); m.appendChild(d); m.scrollTop = m.scrollHeight;
+}
+function ask(t) { document.getElementById('inp').value = t; onSend(new Event('submit')); }
+function onSend(e) {
+  if (e.preventDefault) e.preventDefault();
+  const i = document.getElementById('inp'); const t = i.value.trim(); if (!t) return;
+  i.value = ''; addMsg(t, 'usr'); addMsg(replyFor(t), 'bot');
+}
+</script>
+</body>
+</html>
